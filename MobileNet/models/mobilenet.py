@@ -93,7 +93,7 @@ class LinearBottleneck(torch.nn.Module):
                 excite_activation="hsigmoid"
             )
 
-        # Pw2 stays standard 1x1 conv (groups=1) for cross-channel fusion
+        # Pw2 stays standard 1x1 conv 
         self.conv3 = conv1x1_block(in_channels=mid_channels, out_channels=out_channels, groups=1, activation=None)
 
     def forward(self, x):

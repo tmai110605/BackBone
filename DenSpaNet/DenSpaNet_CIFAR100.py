@@ -82,6 +82,7 @@ def get_data_loader(args, train):
                 torchvision.transforms.RandomCrop(32, padding=4),
                 torchvision.transforms.RandomHorizontalFlip(),
                 torchvision.transforms.ToTensor(),
+                torchvision.transforms.RandomErasing(p=0.5, scale=(0.02, 0.33), value='random')
                 
             ])
         else:
@@ -194,21 +195,24 @@ def main():
     # print model with parameter and FLOPs counts    
     torch.autograd.set_detect_anomaly(True)
     arr_size = [1.0, 0.75, 0.5, 0.25] if args.all_sizes else [args.width_multiplier]
-    
+    is_cifar = args.dataset in ('cifar10', 'cifar100')
+    num_classes = 10 if args.dataset == 'cifar10' else (100 if args.dataset == 'cifar100' else 120)
+    dataset_prefix = 'CIFAR100' if args.dataset == 'cifar100' else ('CIFAR10' if args.dataset == 'cifar10' else 'StanfordDogs')
+
     th_suffix = f"th{args.group_threshold}_g{args.group_count}" if args.group_threshold > 0 else "baseline"
     if args.group_pw2 and args.group_threshold > 0:
         th_suffix += "_bothPW"
     for sizem in arr_size:
         arr_typesize_groups = [args.groups]
         for typesize in arr_typesize_groups:
-            strmode = f'CIFAR100_DenSpaNet_w{sizem}_g{typesize}_{th_suffix}'
+            strmode = f'{dataset_prefix}_DenSpaNet_w{sizem}_g{typesize}_{th_suffix}'
             pathout = './checkpoints/' + strmode
             filenameLOG = pathout + '/' + strmode + '.txt'
             if not os.path.exists(pathout):
                 os.makedirs(pathout)
             # get model
 
-            model = build_DenSpaNet(100, sizem, cifar=True, groups=typesize, group_threshold=args.group_threshold, group_count=args.group_count, group_pw2=args.group_pw2)
+            model = build_DenSpaNet(num_classes, sizem, cifar=is_cifar, groups=typesize, group_threshold=args.group_threshold, group_count=args.group_count, group_pw2=args.group_pw2)
             model = model.to(device)
 
             print(model)
@@ -231,7 +235,7 @@ def main():
                 default_ckpt = f"./checkpoints/{strmode}/model_best.pth"
                 pathcheckpoint = args.checkpoint_path if args.checkpoint_path else default_ckpt
                 if not os.path.isfile(pathcheckpoint) and not args.group_pw2:
-                    legacy_ckpt = f"./checkpoints/CIFAR100_DenSpaNet_w{sizem}_g{typesize}_th{args.group_threshold}/model_best.pth"
+                    legacy_ckpt = f"./checkpoints/{dataset_prefix}_DenSpaNet_w{sizem}_g{typesize}_th{args.group_threshold}/model_best.pth"
                     if os.path.isfile(legacy_ckpt):
                         pathcheckpoint = legacy_ckpt
                 if os.path.isfile(pathcheckpoint):
