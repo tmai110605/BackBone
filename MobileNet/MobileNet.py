@@ -179,8 +179,7 @@ def train_single_config(args, arch, th, train_loader, val_loader, device, num_cl
     ).to(device)
 
     num_params = sum(p.data.nelement() for p in model.parameters())
-    print(f"\n==================== {strmode} ====================")
-    print(f"Number of model parameters: {num_params:,} ({num_params / 1e6:.2f}M)")
+    print(f"Number of model parameters: {num_params}")
 
     train_loss_fn = LabelSmoothingCrossEntropy(smoothing=0.1).to(device)
     criterion = torch.nn.CrossEntropyLoss().to(device)
